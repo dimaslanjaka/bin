@@ -124,7 +124,7 @@ export async function bundle(options = {}) {
   if (filename) args.fn = filename;
   if (commit) args.commit = true;
 
-  console.log(`[bundle] cwd=${cwd}\n releaseDir=${releaseDir}\n isYarn=${isYarn}\n isBun=${isBun}`);
+  console.log(`[bundle] cwd=${path.toUnix(cwd)}\n releaseDir=${releaseDir}\n isYarn=${isYarn}\n isBun=${isBun}`);
   console.log(`[bundle] packCmd=${isBun ? 'bun pm pack' : isYarn ? 'yarn pack' : 'npm pack'}`);
 
   // create released directory when not exist

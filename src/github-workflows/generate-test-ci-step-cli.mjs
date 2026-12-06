@@ -21,6 +21,14 @@ const DEFAULT_PATTERNS = [
   'tests/**/*.spec.{js,cjs,mjs,ts}'
 ];
 
+const DEFAULT_IGNORE_PATTERNS = [
+  '**/tmp/**',
+  '**/node_modules/**',
+  '**/.deploy_git/**',
+  '**/.omo/**',
+  '**/.opencode/**'
+];
+
 const scriptName = path.toUnix(path.relative(process.cwd(), __filename));
 function showHelp() {
   console.log(`\
@@ -76,7 +84,11 @@ async function main() {
 
   const patterns = argv.pattern ? (Array.isArray(argv.pattern) ? argv.pattern : [argv.pattern]) : DEFAULT_PATTERNS;
 
-  const ignorePatterns = argv.ignore ? (Array.isArray(argv.ignore) ? argv.ignore : [argv.ignore]) : [];
+  const ignorePatterns = argv.ignore
+    ? Array.isArray(argv.ignore)
+      ? argv.ignore
+      : [argv.ignore]
+    : DEFAULT_IGNORE_PATTERNS;
   let isModule = false;
   const pkgJsonPath = path.resolve(process.cwd(), 'package.json');
   if (fs.existsSync(pkgJsonPath)) {

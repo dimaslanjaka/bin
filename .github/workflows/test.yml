@@ -6,12 +6,12 @@ on:
   workflow_dispatch: {}
   push:
     paths:
-      - '**/test*/**'
-      - '**/test*'
-      - '**/src/**'
+      - "**/test*/**"
+      - "**/test*"
+      - "**/src/**"
 env:
   CI_NODE_VERSION: 24.16.0
-  CI_PYTHON_VERSION: '3.11'
+  CI_PYTHON_VERSION: "3.11"
   ACCESS_TOKEN: ${{ secrets.ACCESS_TOKEN || secrets.GITHUB_TOKEN || github.token }}
   GH_TOKEN: ${{ secrets.ACCESS_TOKEN || secrets.GITHUB_TOKEN || github.token }}
 jobs:

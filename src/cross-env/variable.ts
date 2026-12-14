@@ -1,4 +1,4 @@
-import { isWindows } from '../utils/isWindows.js';
+import { isWindows } from '../utils/isWindows.cjs';
 
 const pathLikeEnvVarWhitelist = new Set(['PATH', 'NODE_PATH']);
 

@@ -1,5 +1,5 @@
 import path from 'upath';
-import { isWindows } from '../utils/isWindows.js';
+import { isWindows } from '../utils/isWindows.cjs';
 
 /**
  * Converts an environment variable usage to be appropriate for the current OS

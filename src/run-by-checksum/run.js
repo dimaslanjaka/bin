@@ -1,6 +1,7 @@
 import { getAllFiles, buildChecksum } from './hash.cjs';
 import { loadCache, saveCache, getCacheFile } from './cache.js';
 import { spawn } from 'cross-spawn';
+import { isWindows } from '../utils/isWindows.cjs';
 
 /**
  * @param {{
@@ -80,7 +81,7 @@ export async function runChecksum({
 function runCommand(command, cwd) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, {
-      shell: true,
+      shell: isWindows(),
       stdio: 'inherit',
       cwd
     });

@@ -2,6 +2,7 @@ import fs from 'fs-extra';
 import path from 'upath';
 import * as crossSpawn from 'cross-spawn';
 import { gitCommandHelper as gch } from 'git-command-helper';
+import { isWindows } from '../utils/isWindows.cjs';
 
 /**
  * Build release readme for a node package
@@ -73,7 +74,7 @@ export async function buildReadme(dirname, packagejson, releaseDir, argv, isCI) 
                 'git status -uno --porcelain -- "' + relativeTarball.replace(/"/g, '\\"') + '" | wc -l',
                 {
                   cwd: dirname,
-                  shell: true
+                  shell: isWindows()
                 }
               )
             ).output.trim()

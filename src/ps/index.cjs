@@ -1,5 +1,5 @@
 var { spawn } = require('cross-spawn');
-var IS_WIN = require('../utils/isWindows.js').isWindows();
+var IS_WIN = require('../utils/isWindows.cjs').isWindows();
 var TableParser = require('./table-parser.js');
 
 /**

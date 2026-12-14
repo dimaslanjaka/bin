@@ -16,7 +16,7 @@ const { spawnSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const which = require('which');
-const { isWindows } = require('../src/utils/isWindows.js');
+const { isWindows } = require('../src/utils/isWindows.cjs');
 
 /**
  * __dirname

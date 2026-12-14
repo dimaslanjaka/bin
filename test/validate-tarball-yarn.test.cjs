@@ -2,8 +2,8 @@ const { repoDir } = require('./env.cjs');
 const { spawnSync } = require('child_process');
 const fs = require('fs-extra');
 const path = require('upath');
+const { isWindows } = require('../src/utils/isWindows.cjs');
 const {
-  forceRemoveSync,
   prepareInstallation,
   nodeModules,
   checkBinLinks,
@@ -23,9 +23,9 @@ describe('Test binary-collections tarball', () => {
 
   beforeAll(() => {
     // Clean up node_modules and lock files if they exist
-    for (const dir of [pkgDir]) {
-      forceRemoveSync(dir);
-    }
+    // for (const dir of [pkgDir]) {
+    //   forceRemoveSync(dir);
+    // }
     // Build the workspace and create the tarball to install
     buildAndPack(workspaceDir);
     // Prepare environment
@@ -37,7 +37,7 @@ describe('Test binary-collections tarball', () => {
     const result = spawnSync('yarn', ['add', `binary-collections@${tarballPath}`, '--mode=skip-build'], {
       cwd: repoDir,
       stdio: 'pipe',
-      shell: true
+      shell: isWindows()
     });
     if (result.error) {
       console.log(

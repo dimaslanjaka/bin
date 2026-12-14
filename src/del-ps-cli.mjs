@@ -1,6 +1,6 @@
 import { spawnAsync } from 'cross-spawn';
 import { lookup } from 'ps-node';
-import { isWindows } from './utils/isWindows.js';
+import { isWindows } from './utils/isWindows.cjs';
 import { getArgs } from './utils/index.cjs';
 
 getArgs()._.forEach((command) => {

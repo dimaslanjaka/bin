@@ -3,13 +3,13 @@ const { spawnSync } = require('child_process');
 const fs = require('fs-extra');
 const path = require('upath');
 const {
-  forceRemoveSync,
   prepareInstallation,
   nodeModules,
   checkBinLinks,
   validateBinaries,
   buildAndPack
 } = require('./validate-tarball-utils.cjs');
+const { isWindows } = require('../src/utils/isWindows.cjs');
 
 const pkgDir = path.join(nodeModules, 'binary-collections');
 
@@ -27,7 +27,7 @@ function getNpmMajor(cwd) {
   const res = spawnSync('npm', ['--version'], {
     cwd,
     encoding: 'utf8',
-    shell: true
+    shell: isWindows()
   });
   const major = parseInt(
     String(res.stdout || '')
@@ -61,9 +61,9 @@ describe('Test binary-collections tarball', () => {
 
   beforeAll(() => {
     // Clean up node_modules and lock files if they exist
-    for (const dir of [pkgDir]) {
-      forceRemoveSync(dir);
-    }
+    // for (const dir of [pkgDir]) {
+    //   forceRemoveSync(dir);
+    // }
     // Build the workspace and create the tarball to install
     buildAndPack(workspaceDir);
     // Prepare environment
@@ -75,7 +75,7 @@ describe('Test binary-collections tarball', () => {
     const result = spawnSync('npm', npmInstallArgs(repoDir, `file:${tarballPath}`), {
       cwd: repoDir,
       stdio: 'pipe',
-      shell: true
+      shell: isWindows()
     });
     if (result.error) {
       console.log(

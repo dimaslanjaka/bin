@@ -56,7 +56,7 @@ console.log(`  ${phpCsFixerCmd.join(' ')} ${args.join(' ')}\n`);
 // Spawn diffs with live output
 const proc = spawn(phpCsFixerCmd[0], [...phpCsFixerCmd.slice(1), ...args], {
   stdio: 'inherit',
-  shell: true
+  shell: isWin
 });
 
 proc.on('exit', (code) => {
@@ -69,7 +69,7 @@ proc.on('close', () => {
 
   const applyProc = spawn(phpCsFixerCmd[0], [...phpCsFixerCmd.slice(1), 'fix', outputFile, '-vvv'], {
     stdio: 'inherit',
-    shell: true
+    shell: isWin
   });
 
   applyProc.on('exit', (code) => {

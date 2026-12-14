@@ -1,6 +1,7 @@
 import fs from 'fs-extra';
 import path from 'upath';
 import spawn from 'cross-spawn';
+import { isWindows } from '../utils/isWindows.cjs';
 
 interface Command {
   cmd: string;
@@ -48,7 +49,7 @@ async function runCommand({ cmd, args, skipIfExists }: Command): Promise<void> {
   await new Promise<void>((resolve, reject) => {
     const child = spawn(cmd + ' ' + args.map((a) => '"' + a.replace(/"/g, '\\"') + '"').join(' '), {
       stdio: 'inherit',
-      shell: true
+      shell: isWindows()
     });
 
     child.on('close', (code: number) => {

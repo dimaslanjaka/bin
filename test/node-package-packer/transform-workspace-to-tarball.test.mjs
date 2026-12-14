@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import { spawnSync } from 'child_process';
 import fs from 'fs-extra';
-import os from 'os';
+import { isWindows } from '../../src/utils/isWindows.cjs';
 import path from 'upath';
 import { fileURLToPath } from 'url';
 import { transformWorkspaceProtocols } from '../../src/node-package-packer/build-tarball.mjs';
@@ -50,7 +50,7 @@ describe("focus on dimaslanjaka's workspaces", () => {
     spawnSync('git', ['reset', '--hard'], {
       cwd: projectDir,
       stdio: 'inherit',
-      shell: os.platform() === 'win32'
+      shell: isWindows()
     });
   });
 

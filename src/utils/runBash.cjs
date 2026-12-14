@@ -36,7 +36,7 @@ function runBash(file, options = {}) {
       }
     }
     const proc = spawn('bash "' + file.replace(/"/g, '\\"') + '"', {
-      shell: true,
+      shell: isWindows,
       env,
       ...options
     });

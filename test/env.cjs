@@ -2,6 +2,7 @@ const path = require('upath');
 const fs = require('fs-extra');
 const { spawnSync } = require('child_process');
 const os = require('os');
+const { isWindows } = require('../src/utils/isWindows.cjs');
 const dotenv = require('dotenv');
 const { ensureCloned } = require('../src/git/ensureCloned.cjs');
 
@@ -44,7 +45,7 @@ module.exports = {
 function run(cmd, args, opts = {}) {
   const result = spawnSync(cmd, args, {
     stdio: 'pipe',
-    shell: os.platform() === 'win32',
+    shell: isWindows(),
     ...opts
   });
 

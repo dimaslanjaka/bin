@@ -83,10 +83,10 @@ describe('generate-test-ci-step-cli', () => {
     expect(yml).toContain('node --experimental-vm-modules node_modules/jest/bin/jest.js');
   });
 
-  test('testRunner.bin and testRunner.args override the default command', () => {
+  test('testCi.runner.bin and testCi.runner.args override the default command', () => {
     const dir = makeProject({
       pkg: { name: 'vitest-pkg', version: '1.0.0', type: 'module' },
-      config: { testRunner: { bin: 'npx vitest', args: ['--run', '--reporter=dot'] } },
+      config: { testCi: { runner: { bin: 'npx vitest', args: ['--run', '--reporter=dot'] } } },
       tests: { 'test/sample.test.mjs': '// test\n' }
     });
     spawnSync('git', ['add', '-A'], { cwd: dir });
@@ -100,10 +100,10 @@ describe('generate-test-ci-step-cli', () => {
     expect(yml).not.toContain('node_modules/jest/bin/jest.js');
   });
 
-  test('testRunner.template substitutes {{file}}, {{filename}} and {{pathPattern}}', () => {
+  test('testCi.runner.template substitutes {{file}}, {{filename}} and {{pathPattern}}', () => {
     const dir = makeProject({
       pkg: { name: 'tpl-pkg', version: '1.0.0', type: 'module' },
-      config: { testRunner: { template: 'npx mocha {{file}} # name={{filename}} pat={{pathPattern}}' } },
+      config: { testCi: { runner: { template: 'npx mocha {{file}} # name={{filename}} pat={{pathPattern}}' } } },
       tests: { 'test/alpha.test.mjs': '// test\n' }
     });
     spawnSync('git', ['add', '-A'], { cwd: dir });
@@ -137,10 +137,10 @@ describe('generate-test-ci-step-cli', () => {
     expect(yml).not.toContain('untracked.test.mjs');
   });
 
-  test('testRunner.skipUntracked=false keeps untracked files', () => {
+  test('testCi.runner.skipUntracked=false keeps untracked files', () => {
     const dir = makeProject({
       pkg: { name: 'no-skip-pkg', version: '1.0.0', type: 'module' },
-      config: { testRunner: { skipUntracked: false } },
+      config: { testCi: { runner: { skipUntracked: false } } },
       tests: { 'test/tracked.test.mjs': '// test\n' }
     });
     spawnSync('git', ['add', '-A'], { cwd: dir });
@@ -193,5 +193,141 @@ describe('generate-test-ci-step-cli', () => {
 
     expect(yml).toContain('Run tests in test/included.test.mjs');
     expect(yml).not.toContain('specs/excluded.test.mjs');
+  });
+
+  test('testCi.steps.before are injected before generated test steps', () => {
+    const dir = makeProject({
+      pkg: { name: 'custom-before-pkg', version: '1.0.0', type: 'module' },
+      config: {
+        testCi: {
+          steps: {
+            before: [
+              {
+                name: '🗄️ Setup Test Database',
+                run: 'docker-compose -f docker-compose.test.yml up -d',
+                shell: 'bash',
+                env: { POSTGRES_PASSWORD: '${{ secrets.POSTGRES_PASSWORD }}' }
+              },
+              {
+                name: '📦 Install Additional Dependencies',
+                run: 'npm ci --include=dev',
+                shell: 'bash'
+              }
+            ]
+          }
+        }
+      },
+      tests: { 'test/sample.test.mjs': '// test\n' }
+    });
+    spawnSync('git', ['add', '-A'], { cwd: dir });
+
+    runGenerator(dir);
+    const yml = readOutput(dir);
+
+    expect(yml).toContain('Setup Test Database');
+    expect(yml).toContain('docker-compose -f docker-compose.test.yml up -d');
+    expect(yml).toContain('Install Additional Dependencies');
+    expect(yml).toContain('npm ci --include=dev');
+
+    // Custom steps should come before the generated test step
+    const customIdx = yml.indexOf('Setup Test Database');
+    const testIdx = yml.indexOf('Run tests in test/sample.test.mjs');
+    expect(customIdx).toBeGreaterThanOrEqual(0);
+    expect(testIdx).toBeGreaterThanOrEqual(0);
+    expect(customIdx).toBeLessThan(testIdx);
+  });
+
+  test('testCi.steps.after are injected after generated test steps', () => {
+    const dir = makeProject({
+      pkg: { name: 'custom-after-pkg', version: '1.0.0', type: 'module' },
+      config: {
+        testCi: {
+          steps: {
+            after: [
+              {
+                name: '📊 Upload Coverage Reports',
+                uses: 'actions/upload-artifact@v4',
+                with: {
+                  name: 'coverage-report',
+                  path: 'coverage/**/*',
+                  'retention-days': 7
+                }
+              },
+              {
+                name: '🔔 Notify on Failure',
+                if: 'failure()',
+                run: 'echo "Tests failed! Sending notification..."',
+                shell: 'bash',
+                env: { SLACK_WEBHOOK: '${{ secrets.SLACK_WEBHOOK }}' }
+              }
+            ]
+          }
+        }
+      },
+      tests: { 'test/sample.test.mjs': '// test\n' }
+    });
+    spawnSync('git', ['add', '-A'], { cwd: dir });
+
+    runGenerator(dir);
+    const yml = readOutput(dir);
+
+    expect(yml).toContain('Upload Coverage Reports');
+    expect(yml).toContain('actions/upload-artifact@v4');
+    expect(yml).toContain('Notify on Failure');
+    expect(yml).toContain('if: failure()');
+    expect(yml).toContain('coverage-report');
+
+    // Custom steps should come after the generated test step
+    const testIdx = yml.indexOf('Run tests in test/sample.test.mjs');
+    const customIdx = yml.indexOf('Upload Coverage Reports');
+    expect(testIdx).toBeGreaterThanOrEqual(0);
+    expect(customIdx).toBeGreaterThanOrEqual(0);
+    expect(testIdx).toBeLessThan(customIdx);
+  });
+
+  test('testCi.steps can use both before and after together', () => {
+    const dir = makeProject({
+      pkg: { name: 'custom-both-pkg', version: '1.0.0', type: 'module' },
+      config: {
+        testCi: {
+          steps: {
+            before: [{ name: 'Before Step', run: 'echo before', shell: 'bash' }],
+            after: [{ name: 'After Step', run: 'echo after', shell: 'bash' }]
+          }
+        }
+      },
+      tests: { 'test/sample.test.mjs': '// test\n' }
+    });
+    spawnSync('git', ['add', '-A'], { cwd: dir });
+
+    runGenerator(dir);
+    const yml = readOutput(dir);
+
+    expect(yml).toContain('Before Step');
+    expect(yml).toContain('echo before');
+    expect(yml).toContain('After Step');
+    expect(yml).toContain('echo after');
+
+    const beforeIdx = yml.indexOf('Before Step');
+    const testIdx = yml.indexOf('Run tests in test/sample.test.mjs');
+    const afterIdx = yml.indexOf('After Step');
+    expect(beforeIdx).toBeLessThan(testIdx);
+    expect(testIdx).toBeLessThan(afterIdx);
+  });
+
+  test('missing customSteps does not affect normal workflow generation', () => {
+    const dir = makeProject({
+      pkg: { name: 'no-custom-pkg', version: '1.0.0', type: 'module' },
+      tests: { 'test/sample.test.mjs': '// test\n' }
+    });
+    spawnSync('git', ['add', '-A'], { cwd: dir });
+
+    runGenerator(dir);
+    const yml = readOutput(dir);
+
+    expect(yml).toContain('Run tests in test/sample.test.mjs');
+    expect(yml).not.toContain('customSteps');
+    expect(yml).not.toContain('beforeTests');
+    expect(yml).not.toContain('afterTests');
   });
 });

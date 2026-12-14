@@ -31,19 +31,49 @@ export interface BinaryCollectionsConfig {
     onFinish?: (tarballPath: string) => any | Promise<any>;
   };
 
-  /** Test runner configuration consumed by generate-test-ci-step-cli. */
-  testRunner?: {
-    /**
-     * Shell command template for running a single test file.
-     * Tokens: {{file}}, {{filename}}, {{pathPattern}}.
-     * When set, takes precedence over bin/args.
-     */
-    template?: string;
-    /** Runner executable; defaults to jest auto-detected from package.json type. */
-    bin?: string;
-    /** Extra args appended before the --testPathPatterns value. */
-    args?: string[];
-    /** Skip git-untracked test files (default true). */
-    skipUntracked?: boolean;
+  /** Test CI configuration consumed by generate-test-ci-step-cli. */
+  testCi?: {
+    /** Test runner options */
+    runner?: {
+      /**
+       * Shell command template for running a single test file.
+       * Tokens: {{file}}, {{filename}}, {{pathPattern}}.
+       * When set, takes precedence over bin/args.
+       */
+      template?: string;
+      /** Runner executable; defaults to jest auto-detected from package.json type. */
+      bin?: string;
+      /** Extra args appended before the --testPathPatterns value. */
+      args?: string[];
+      /** Skip git-untracked test files (default true). */
+      skipUntracked?: boolean;
+    };
+    /** Custom workflow steps to inject into the test CI workflow. */
+    steps?: {
+      /** Steps to insert before the dynamically generated test steps (after "Pack project"). */
+      before?: Array<{
+        name: string;
+        uses?: string;
+        run?: string;
+        shell?: string;
+        env?: Record<string, string>;
+        if?: string;
+        'continue-on-error'?: boolean;
+        with?: Record<string, string>;
+        id?: string;
+      }>;
+      /** Steps to insert after the dynamically generated test steps (before "Clean GitHub Actions Cache"). */
+      after?: Array<{
+        name: string;
+        uses?: string;
+        run?: string;
+        shell?: string;
+        env?: Record<string, string>;
+        if?: string;
+        'continue-on-error'?: boolean;
+        with?: Record<string, string>;
+        id?: string;
+      }>;
+    };
   };
 }

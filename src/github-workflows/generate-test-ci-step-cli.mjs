@@ -96,12 +96,21 @@ async function main() {
     isModule = pkgJson.type === 'module';
   }
 
-  // Load project config for testRunner customization
+  // Load project config for testCi customization
   const config = await getConfig({ searchFrom: process.cwd() }).catch(() => null);
-  /** @type {import('../binary-collections/config-types').BinaryCollectionsConfig['testRunner']} */
-  const testRunner = config?.testRunner;
+  const testCi = config?.testCi;
+  const testRunner = testCi?.runner;
+  const customSteps = testCi?.steps;
 
   const files = await collectTests(patterns, ignorePatterns);
+
+  // Insert custom steps before tests (after "Pack project" step)
+  if (customSteps?.before?.length) {
+    for (const step of customSteps.before) {
+      actionObject.jobs.ci.steps.push(step);
+    }
+  }
+
   for (const file of files) {
     const filename = path.basename(file);
     let pathPattern = filename;
@@ -162,6 +171,13 @@ async function main() {
       shell: 'bash',
       run: runCmd
     });
+  }
+
+  // Insert custom steps after tests (before "Clean GitHub Actions Cache")
+  if (customSteps?.after?.length) {
+    for (const step of customSteps.after) {
+      actionObject.jobs.ci.steps.push(step);
+    }
   }
 
   writeYamlFile(actionFile, actionObject);

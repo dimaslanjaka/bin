@@ -48,14 +48,6 @@ jobs:
           binary-collections@https://raw.githubusercontent.com/dimaslanjaka/bin/master/releases/bin.tgz
           clean-github-actions-caches --repo "${{ github.repository }}" --sha
           "${{ github.sha }}"
-      - name: 🗄️ Setup Test Database
-        run: docker-compose -f docker-compose.test.yml up -d
-        shell: bash
-        env:
-          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
-      - name: 📦 Install Additional Dependencies
-        run: npm ci --include=dev
-        shell: bash
       - name: 🧪 Run tests in test/clean-github-actions-caches.test.cjs
         id: run-test-clean-github-actions-caches-test-cjs
         shell: bash
@@ -445,15 +437,3 @@ jobs:
           else
             echo "Skipping missing test file: test/validate-tarball-yarn.test.cjs"
           fi
-      - name: 📊 Upload Coverage Reports
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage-report
-          path: coverage/**/*
-          retention-days: 7
-      - name: 🔔 Notify on Failure
-        if: failure()
-        run: echo "Tests failed! Sending notification..."
-        shell: bash
-        env:
-          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}

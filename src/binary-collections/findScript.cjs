@@ -17,7 +17,6 @@ function findScript(scriptName, searchDir = null) {
   // Define ignore patterns for library config and utils
   const ignorePatterns = [
     `**/node_modules/**`,
-    `**/lib/**`,
     `**/tmp/**`,
     `**/binaries/**`,
     `**/*config*.{cjs,js,mjs}`,

@@ -6,12 +6,12 @@ on:
   workflow_dispatch: {}
   push:
     paths:
-      - "**/test*/**"
-      - "**/test*"
-      - "**/src/**"
+      - '**/test*/**'
+      - '**/test*'
+      - '**/src/**'
 env:
   CI_NODE_VERSION: 24.16.0
-  CI_PYTHON_VERSION: "3.11"
+  CI_PYTHON_VERSION: '3.11'
   ACCESS_TOKEN: ${{ secrets.ACCESS_TOKEN || secrets.GITHUB_TOKEN || github.token }}
   GH_TOKEN: ${{ secrets.ACCESS_TOKEN || secrets.GITHUB_TOKEN || github.token }}
 jobs:
@@ -74,6 +74,15 @@ jobs:
             yarn test --runInBand --testTimeout=120000 --detectOpenHandles --bail=1 --testPathPatterns="test/find-node-modules.test.ts"
           else
             echo "Skipping missing test file: test/find-node-modules.test.ts"
+          fi
+      - name: 🧪 Run tests in test/findScript.test.cjs
+        id: run-test-findScript-test-cjs
+        shell: bash
+        run: >-
+          if [ -f "test/findScript.test.cjs" ]; then
+            yarn test --runInBand --testTimeout=120000 --detectOpenHandles --bail=1 --testPathPatterns="test/findScript.test.cjs"
+          else
+            echo "Skipping missing test file: test/findScript.test.cjs"
           fi
       - name: 🧪 Run tests in test/getFileTreeString.test.cjs
         id: run-test-getFileTreeString-test-cjs

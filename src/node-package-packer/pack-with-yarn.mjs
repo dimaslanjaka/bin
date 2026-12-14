@@ -24,8 +24,9 @@ export async function bundleWithYarn(dirname, packagejson, releaseDir, argv, isC
 
   console.log('[yarn-bundler] resolving tarball in', dirname);
   const tgz = resolveNewestTarball(dirname, [
-    'package.tgz',
-    slugifyPkgName(`${packagejson.name}-v${packagejson.version}.tgz`)
+    slugifyPkgName(`${packagejson.name}-${packagejson.version}.tgz`),
+    slugifyPkgName(`${packagejson.name}-v${packagejson.version}.tgz`),
+    'package.tgz'
   ]);
 
   if (!tgz) {

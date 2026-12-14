@@ -8,7 +8,7 @@ mode: all
 User should provide input file for documentation, otherwise ask user back.
 
 1. Run build `yarn run build`
-2. read aliases `build.config.cjs` and `tmp/bin-mapping.json`
+2. read aliases `build.config.cjs` and `src/binary-collections/bin-mapping.json`
 3. read another markdown files on folder `docs-src` to computing documentation structure.
 4. Analyze them and create the documentation to folder `docs-src`
 

@@ -1,7 +1,7 @@
 const { glob } = require('glob');
 const path = require('upath');
 const fs = require('fs-extra');
-const pkgJson = require('../../package.json');
+const binMapping = require('./bin-mapping.json');
 
 /**
  * Searches for a script file by name in the specified directory
@@ -11,7 +11,7 @@ const pkgJson = require('../../package.json');
  * @returns {string|undefined} The absolute path to the found script file, or undefined if not found
  */
 function findScript(scriptName, searchDir = null) {
-  if (!searchDir) searchDir = path.join(__dirname, '..');
+  if (!searchDir) searchDir = path.join(__dirname, '../..');
   let result;
 
   // Define ignore patterns for library config and utils
@@ -23,44 +23,46 @@ function findScript(scriptName, searchDir = null) {
     `**/*.d.{ts,cts,mts}` // ignore TypeScript declaration files
   ];
 
-  try {
-    // Try exact name first, then with -cli suffix (CLI entry points have -cli on filename)
-    const patterns = [`**/${scriptName}.{cjs,js,mjs}`, `**/${scriptName}-cli.{cjs,js,mjs}`];
-    let files = [];
-    for (const pattern of patterns) {
-      const found = glob.sync(pattern, {
-        cwd: searchDir,
-        ignore: ignorePatterns,
-        absolute: true
-      });
-      if (found.length > 0) {
-        files = found;
-        break;
-      }
+  // Try exact name first, then with -cli suffix (CLI entry points have -cli on filename)
+  const patterns = [`**/${scriptName}.{cjs,js,mjs}`, `**/${scriptName}-cli.{cjs,js,mjs}`];
+  let files = [];
+  for (const pattern of patterns) {
+    const found = glob.sync(pattern, {
+      cwd: searchDir,
+      ignore: ignorePatterns,
+      absolute: true
+    });
+    if (found.length > 0) {
+      files = found;
+      break;
     }
+  }
+  // Remove duplicates from the found files
+  files = [...new Set(files)];
 
-    if (files.length > 0) {
-      result = files[0];
-    } else if (pkgJson.bin[scriptName]) {
-      // Check bin mapping from package.json
-      const binPath = pkgJson.bin[scriptName];
-      const find = [
-        path.join(searchDir, binPath),
-        path.join(process.cwd(), 'node_modules/binary-collections', binPath),
-        path.join(__dirname, binPath),
-        path.join(path.join(__dirname, '..'), binPath),
-        path.join(path.join(__dirname, '../..'), binPath)
-      ];
-      const filtered = find.filter((file) => fs.existsSync(file));
-      if (filtered.length > 0) {
-        result = filtered[0];
-      } else {
-        console.warn(`⚠️  Script "${scriptName}" not found in ${searchDir}.`);
-        console.warn(`🔍 Searched for: ${patterns.join(', ')} in ${searchDir}`);
-      }
+  if (files.length > 0) {
+    result = files[0];
+  } else if (binMapping[scriptName]) {
+    // Check bin mapping from bin-mapping.json
+    const binPath = binMapping[scriptName];
+    const find = [
+      path.join(searchDir, binPath),
+      path.join(process.cwd(), 'node_modules/binary-collections', binPath),
+      path.join(__dirname, binPath),
+      path.join(path.join(__dirname, '..'), binPath),
+      path.join(path.join(__dirname, '../..'), binPath)
+    ];
+    const filtered = find
+      // Remove duplicates
+      .filter((x, i, a) => a.indexOf(x) === i)
+      // Keep only existing files
+      .filter((file) => fs.existsSync(file));
+    if (filtered.length > 0) {
+      result = filtered[0];
+    } else {
+      console.warn(`⚠️  Script "${scriptName}" not found in ${searchDir}.`);
+      console.warn(`🔍 Searched for: ${patterns.join(', ')} in ${searchDir}`);
     }
-  } catch (error) {
-    console.error(`🔍 Error searching for script: ${error.message}`);
   }
 
   // Find *-cli* file if exists

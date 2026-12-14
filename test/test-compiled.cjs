@@ -3,7 +3,7 @@ const { execFileSync } = require('child_process');
 const { globSync } = require('glob');
 const fs = require('fs-extra');
 /** @type {Record<string, string>} */
-const binMapping = require('../tmp/bin-mapping.json');
+const binMapping = require('../src/binary-collections/bin-mapping.json');
 const skippedBinaries = new Set(['9router', 'omniroute']);
 
 // Get the current working directory as the project root.

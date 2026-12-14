@@ -152,14 +152,20 @@ for (const [key, value] of Object.entries(bin)) {
   );
 }
 
-// Write final bin mapping to tmp/bin-mapping.json for debugging
-const tmpDir = path.resolve(__dirname, 'tmp');
-fs.ensureDirSync(tmpDir);
-const tmpFile = path.join(tmpDir, 'bin-mapping.json');
-fs.writeFileSync(tmpFile, JSON.stringify(bin, null, 2) + '\n');
+// Write final bin mapping to src/binary-collections/bin-mapping.json and lib/binary-collections/bin-mapping.json for debugging and packaging
+const srcBinMappingDir = path.resolve(__dirname, 'src/binary-collections');
+fs.ensureDirSync(srcBinMappingDir);
+const srcFile = path.join(srcBinMappingDir, 'bin-mapping.json');
+fs.writeFileSync(srcFile, JSON.stringify(bin, null, 2) + '\n');
+
+const libBinMappingDir = path.resolve(__dirname, 'lib/binary-collections');
+fs.ensureDirSync(libBinMappingDir);
+const libFile = path.join(libBinMappingDir, 'bin-mapping.json');
+fs.writeFileSync(libFile, JSON.stringify(bin, null, 2) + '\n');
+
 console.log(
   color.greenBright(
-    `Bin mapping written to ${color.yellow(path.relative(process.cwd(), tmpFile) || tmpFile)} for debugging`
+    `Bin mapping written to ${color.yellow(path.relative(process.cwd(), srcFile) || srcFile)} and ${color.yellow(path.relative(process.cwd(), libFile) || libFile)}`
   )
 );
 

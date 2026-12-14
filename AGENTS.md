@@ -15,7 +15,7 @@ Compact CLI toolkit repo. Every line here answers "would an agent miss this with
 
 - Add the implementation under the matching `src/` area and add tests under `test/`.
 - Add or update aliases in `build.config.cjs` when the command needs a default binary mapping.
-- Run `yarn build` to regenerate `lib/`, `binaries/`, `package.json`'s `bin` field, and `tmp/bin-mapping.json`.
+- Run `yarn build` to regenerate `lib/`, `binaries/`, `package.json`'s `bin` field, and `src/binary-collections/bin-mapping.json`.
 - Do not hand-edit generated output or the generated `bin` field.
 
 ## Pre-Commit Hook

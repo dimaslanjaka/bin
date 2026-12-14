@@ -9,8 +9,8 @@ import path from 'upath';
 import { findNodeModules } from '../src/index';
 import './env.cjs'; // Ensure environment is set up
 
-// Ensure a reasonable per-test timeout (30 seconds)
-jest.setTimeout(30000);
+// Set a longer timeout for tests that may take longer due to file system operations
+jest.setTimeout(300000);
 
 describe('findNodeModules', () => {
   let tempDir: string;

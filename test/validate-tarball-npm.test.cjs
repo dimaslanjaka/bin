@@ -7,7 +7,8 @@ const {
   prepareInstallation,
   nodeModules,
   checkBinLinks,
-  validateBinaries
+  validateBinaries,
+  buildAndPack
 } = require('./validate-tarball-utils.cjs');
 
 const pkgDir = path.join(nodeModules, 'binary-collections');
@@ -64,7 +65,7 @@ describe('Test binary-collections tarball', () => {
       forceRemoveSync(dir);
     }
     // Build the workspace and create the tarball to install
-    // buildAndPack(workspaceDir);
+    buildAndPack(workspaceDir);
     // Prepare environment
     prepareInstallation('npm');
   });

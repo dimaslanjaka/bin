@@ -132,6 +132,29 @@ function prepareInstallation(type) {
   }
   const projectObj = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../package.json'), 'utf8'));
   pkgObj.resolutions = Object.assign(pkgObj.resolutions || {}, projectObj.resolutions);
+  pkgObj.overrides = Object.assign(pkgObj.overrides || {}, projectObj.overrides);
+  if (type === 'npm') {
+    if (pkgObj.resolutions) {
+      for (const key of Object.keys(pkgObj.resolutions)) {
+        if (
+          typeof pkgObj.resolutions[key] === 'string' &&
+          (pkgObj.resolutions[key].includes('patch:') || pkgObj.resolutions[key].includes('npm:'))
+        ) {
+          delete pkgObj.resolutions[key];
+        }
+      }
+    }
+    if (pkgObj.overrides) {
+      for (const key of Object.keys(pkgObj.overrides)) {
+        if (
+          typeof pkgObj.overrides[key] === 'string' &&
+          (pkgObj.overrides[key].includes('patch:') || pkgObj.overrides[key].includes('npm:'))
+        ) {
+          delete pkgObj.overrides[key];
+        }
+      }
+    }
+  }
   pkgObj.dependencies = {};
   pkgObj.devDependencies = {
     'binary-collections': `file:${path.resolve(__dirname, '../releases/bin.tgz')}`
@@ -270,8 +293,13 @@ function validateBinaries(packageManager) {
         stdio: 'pipe',
         shell: true
       });
-      if (result.status !== 0) {
-        console.log(result);
+      if (result.status !== 0 || result.error) {
+        console.log(`[validateBinaries] ${cmd} direct failed:`, {
+          status: result.status,
+          error: result.error,
+          stdout: result.stdout ? result.stdout.toString() : '',
+          stderr: result.stderr ? result.stderr.toString() : ''
+        });
       }
       expect(result.error).toBeUndefined();
       expect(result.status).toBe(0);
@@ -284,6 +312,14 @@ function validateBinaries(packageManager) {
         stdio: 'pipe',
         shell: true
       });
+      if (resultProxy.status !== 0 || resultProxy.error) {
+        console.log(`[validateBinaries] ${cmd} proxy failed:`, {
+          status: resultProxy.status,
+          error: resultProxy.error,
+          stdout: resultProxy.stdout ? resultProxy.stdout.toString() : '',
+          stderr: resultProxy.stderr ? resultProxy.stderr.toString() : ''
+        });
+      }
       expect(resultProxy.error).toBeUndefined();
       expect(resultProxy.status).toBe(0);
     });

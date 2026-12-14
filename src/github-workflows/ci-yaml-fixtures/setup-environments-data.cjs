@@ -185,7 +185,7 @@ const action = {
         run: [
           'corepack enable',
           'corepack prepare yarn@4.13.0 --activate',
-          'curl -L https://raw.githubusercontent.com/dimaslanjaka/nodejs-package-types/refs/heads/main/.yarnrc-template.yml -o .yarnrc.yml',
+          'if [ ! -f .yarnrc.yml ]; then curl -L https://raw.githubusercontent.com/dimaslanjaka/nodejs-package-types/refs/heads/main/.yarnrc-template.yml -o .yarnrc.yml; fi',
           'yarn set version 4.13.0'
         ].join('\n')
       },

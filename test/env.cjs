@@ -147,6 +147,12 @@ const repoRoot = path.resolve(__dirname, '..');
 /**
  * Reuse an existing test project by rewriting package.json and resetting git.
  * If the project doesn't exist yet, it will be initialized first.
+ *
+ * @param {Object} [options={}] - Project options.
+ * @param {object} [options.pkg={ name: 'fixture', version: '1.0.0' }] - Package.json content object.
+ * @param {object|null} [options.config=null] - Configuration object.
+ * @param {Object<string, string>} [options.tests={}] - Mapping of relative test file paths to their contents.
+ * @returns {string} The absolute path to the test repository directory.
  */
 function makeProject({ pkg = { name: 'fixture', version: '1.0.0' }, config = null, tests = {} } = {}) {
   // Reuse the existing test repo directory

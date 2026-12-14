@@ -165,65 +165,86 @@ function prepareInstallation(type) {
 /**
  * Cross-platform force removal of a file or directory.
  *
- * On Linux, Yarn Berry's node-modules linker may create files with read-only
- * permissions inside `node_modules/`.  `fs.removeSync()` then fails with
- * EACCES because it cannot unlink read-only files.  This function fixes
- * permissions before removal, using `rm -rf` on non-Windows as a fast path
- * (it handles read-only files natively) and falling back to a recursive
- * chmod + remove on Windows.
+ * Handles restrictive permissions created by package managers,
+ * including Yarn Berry's node-modules linker.
  *
- * @param {string} dir - path to remove
+ * @param {string} dir - Path to remove.
  */
 function forceRemoveSync(dir) {
   if (!fs.existsSync(dir)) return;
 
-  // Try direct removal first (works on most systems)
   try {
-    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(dir, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 100
+    });
     return;
   } catch (initialErr) {
-    if (initialErr.code !== 'EACCES') throw initialErr;
-    // If EACCES, try to fix permissions then retry
-    try {
-      spawnSync('chown', ['-R', process.getuid() + ':' + process.getgid(), dir], { stdio: 'pipe' });
-    } catch (chownErr) {
-      console.warn('Warning: Could not chown', dir, chownErr.message);
+    if (!['EACCES', 'EPERM'].includes(initialErr.code)) {
+      throw initialErr;
     }
+  }
+
+  /**
+   * Fix permissions recursively without following symbolic links.
+   *
+   * @param {string} target
+   */
+  function fixPermissions(target) {
+    let stat;
+
     try {
-      spawnSync('chmod', ['-R', '+w', dir], { stdio: 'pipe' });
-    } catch (chmodErr) {
-      console.warn('Warning: Could not chmod', dir, chmodErr.message);
+      stat = fs.lstatSync(target);
+    } catch (err) {
+      if (err.code === 'ENOENT') return;
+      throw err;
     }
-    try {
-      fs.rmSync(dir, { recursive: true, force: true });
-    } catch (retryErr) {
-      if (retryErr.code === 'EACCES') {
-        // Fallback: recursively make everything writable then remove
-        const walkAndFix = (d) => {
-          try {
-            const stat = fs.statSync(d);
-            if (stat.isDirectory()) {
-              try {
-                fs.chmodSync(d, 0o755);
-              } catch {}
-              fs.readdirSync(d).forEach(function (child) {
-                walkAndFix(path.join(d, child));
-              });
-            } else {
-              try {
-                fs.chmodSync(d, 0o644);
-              } catch {}
-            }
-          } catch {
-            // skip entries we cannot access
-          }
-        };
-        walkAndFix(dir);
-        if (fs.existsSync(dir)) fs.removeSync(dir);
-      } else {
-        throw retryErr;
+
+    // Never follow symbolic links.
+    if (stat.isSymbolicLink()) return;
+
+    if (stat.isDirectory()) {
+      fs.chmodSync(target, 0o700);
+
+      for (const entry of fs.readdirSync(target)) {
+        fixPermissions(path.join(target, entry));
       }
+    } else if (stat.isFile()) {
+      fs.chmodSync(target, 0o600);
     }
+  }
+
+  const parentDir = path.dirname(dir);
+
+  // Removing a directory also requires write + execute on its parent.
+  try {
+    const parentStat = fs.statSync(parentDir);
+    fs.chmodSync(parentDir, (parentStat.mode & 0o7777) | 0o300);
+  } catch (err) {
+    console.warn(`[forceRemoveSync] Could not fix parent permissions: ${parentDir}`, err.message);
+  }
+
+  try {
+    fixPermissions(dir);
+  } catch (err) {
+    console.warn(`[forceRemoveSync] Could not fix permissions: ${dir}`, err.message);
+  }
+
+  try {
+    fs.rmSync(dir, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 100
+    });
+  } catch (retryErr) {
+    retryErr.message = [`Failed to remove: ${dir}`, `Initial removal failed with EACCES/EPERM.`, retryErr.message].join(
+      '\n'
+    );
+
+    throw retryErr;
   }
 }
 
